@@ -80,6 +80,11 @@
 			path = MagicBoxUITests;
 			sourceTree = "<group>";
 		};
+		82CF76932FD0DD2B005D8D5B /* Docs */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Docs;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -110,6 +115,7 @@
 		829CB4C62FCFE85D0078CEE4 = {
 			isa = PBXGroup;
 			children = (
+				82CF76932FD0DD2B005D8D5B /* Docs */,
 				82195BBB2FD0AE3700BF506E /* Tests */,
 				82195BBA2FD0AE2E00BF506E /* Assets */,
 				82195BB92FD0AE2100BF506E /* Rendering */,
@@ -158,6 +164,7 @@
 				82195BBA2FD0AE2E00BF506E /* Assets */,
 				82195BBB2FD0AE3700BF506E /* Tests */,
 				829CB4D12FCFE85D0078CEE4 /* MagicBox */,
+				82CF76932FD0DD2B005D8D5B /* Docs */,
 			);
 			name = MagicBox;
 			packageProductDependencies = (
@@ -444,6 +451,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 9VK5PSVDT4;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_NSCameraUsageDescription = "Parallax Puzzle uses the front camera to create a 3D parallax effect. Camera data is processed on-device and is not recorded or uploaded.";
@@ -476,6 +484,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 9VK5PSVDT4;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_NSCameraUsageDescription = "Parallax Puzzle uses the front camera to create a 3D parallax effect. Camera data is processed on-device and is not recorded or uploaded.";
