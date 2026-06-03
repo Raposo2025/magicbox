@@ -30,6 +30,41 @@
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
+		82195BB52FD0ADEF00BF506E /* App */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = App;
+			sourceTree = "<group>";
+		};
+		82195BB62FD0ADFD00BF506E /* UI */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = UI;
+			sourceTree = "<group>";
+		};
+		82195BB72FD0AE0C00BF506E /* Game */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Game;
+			sourceTree = "<group>";
+		};
+		82195BB82FD0AE1600BF506E /* Sensors */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Sensors;
+			sourceTree = "<group>";
+		};
+		82195BB92FD0AE2100BF506E /* Rendering */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Rendering;
+			sourceTree = "<group>";
+		};
+		82195BBA2FD0AE2E00BF506E /* Assets */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Assets;
+			sourceTree = "<group>";
+		};
+		82195BBB2FD0AE3700BF506E /* Tests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Tests;
+			sourceTree = "<group>";
+		};
 		829CB4D12FCFE85D0078CEE4 /* MagicBox */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = MagicBox;
@@ -75,6 +110,13 @@
 		829CB4C62FCFE85D0078CEE4 = {
 			isa = PBXGroup;
 			children = (
+				82195BBB2FD0AE3700BF506E /* Tests */,
+				82195BBA2FD0AE2E00BF506E /* Assets */,
+				82195BB92FD0AE2100BF506E /* Rendering */,
+				82195BB82FD0AE1600BF506E /* Sensors */,
+				82195BB72FD0AE0C00BF506E /* Game */,
+				82195BB62FD0ADFD00BF506E /* UI */,
+				82195BB52FD0ADEF00BF506E /* App */,
 				829CB4D12FCFE85D0078CEE4 /* MagicBox */,
 				829CB4DF2FCFE85F0078CEE4 /* MagicBoxTests */,
 				829CB4E92FCFE85F0078CEE4 /* MagicBoxUITests */,
@@ -108,6 +150,13 @@
 			dependencies = (
 			);
 			fileSystemSynchronizedGroups = (
+				82195BB52FD0ADEF00BF506E /* App */,
+				82195BB62FD0ADFD00BF506E /* UI */,
+				82195BB72FD0AE0C00BF506E /* Game */,
+				82195BB82FD0AE1600BF506E /* Sensors */,
+				82195BB92FD0AE2100BF506E /* Rendering */,
+				82195BBA2FD0AE2E00BF506E /* Assets */,
+				82195BBB2FD0AE3700BF506E /* Tests */,
 				829CB4D12FCFE85D0078CEE4 /* MagicBox */,
 			);
 			name = MagicBox;
@@ -397,6 +446,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_NSCameraUsageDescription = "Parallax Puzzle uses the front camera to create a 3D parallax effect. Camera data is processed on-device and is not recorded or uploaded.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -428,6 +478,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_NSCameraUsageDescription = "Parallax Puzzle uses the front camera to create a 3D parallax effect. Camera data is processed on-device and is not recorded or uploaded.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
