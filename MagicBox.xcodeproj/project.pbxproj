@@ -6,6 +6,10 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		82CF76AA2FD23481005D8D5B /* AGENTS.md in Resources */ = {isa = PBXBuildFile; fileRef = 82CF76A92FD23478005D8D5B /* AGENTS.md */; };
+/* End PBXBuildFile section */
+
 /* Begin PBXContainerItemProxy section */
 		829CB4DD2FCFE85F0078CEE4 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -27,6 +31,7 @@
 		829CB4CF2FCFE85D0078CEE4 /* MagicBox.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MagicBox.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		829CB4DC2FCFE85F0078CEE4 /* MagicBoxTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MagicBoxTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		829CB4E62FCFE85F0078CEE4 /* MagicBoxUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MagicBoxUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		82CF76A92FD23478005D8D5B /* AGENTS.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = AGENTS.md; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -139,6 +144,7 @@
 		829CB4C62FCFE85D0078CEE4 = {
 			isa = PBXGroup;
 			children = (
+				82CF76A92FD23478005D8D5B /* AGENTS.md */,
 				82CF76932FD0DD2B005D8D5B /* Docs */,
 				82195BBB2FD0AE3700BF506E /* Tests */,
 				82195BBA2FD0AE2E00BF506E /* Assets */,
@@ -292,6 +298,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				82CF76AA2FD23481005D8D5B /* AGENTS.md in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
