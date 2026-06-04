@@ -29,6 +29,26 @@
 		829CB4E62FCFE85F0078CEE4 /* MagicBoxUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MagicBoxUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		82CF76A32FD220B7005D8D5B /* Exceptions for "Docs" folder in "MagicBox" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				"art-direction.md",
+			);
+			target = 829CB4CE2FCFE85D0078CEE4 /* MagicBox */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
+
+/* Begin PBXFileSystemSynchronizedGroupBuildPhaseMembershipExceptionSet section */
+		82CF76A42FD220B7005D8D5B /* Exceptions for "Docs" folder in "Compile Sources" phase from "MagicBox" target */ = {
+			isa = PBXFileSystemSynchronizedGroupBuildPhaseMembershipExceptionSet;
+			buildPhase = 829CB4CB2FCFE85D0078CEE4 /* Sources */;
+			membershipExceptions = (
+				"art-direction.md",
+			);
+		};
+/* End PBXFileSystemSynchronizedGroupBuildPhaseMembershipExceptionSet section */
+
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		82195BB52FD0ADEF00BF506E /* App */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
@@ -82,6 +102,10 @@
 		};
 		82CF76932FD0DD2B005D8D5B /* Docs */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				82CF76A32FD220B7005D8D5B /* Exceptions for "Docs" folder in "MagicBox" target */,
+				82CF76A42FD220B7005D8D5B /* Exceptions for "Docs" folder in "Compile Sources" phase from "MagicBox" target */,
+			);
 			path = Docs;
 			sourceTree = "<group>";
 		};
