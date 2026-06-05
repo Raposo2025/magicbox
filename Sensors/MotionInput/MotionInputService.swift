@@ -15,7 +15,6 @@ nonisolated final class MotionInputService {
     private let updateQueue: OperationQueue
     private let lock = NSLock()
 
-    private var storedCalibration: MotionCalibration
     private var storedSettings: MotionInputSettings
 
     var settings: MotionInputSettings {
@@ -32,13 +31,6 @@ nonisolated final class MotionInputService {
         }
     }
 
-    var calibration: MotionCalibration {
-        lock.lock()
-        defer { lock.unlock() }
-
-        return storedCalibration
-    }
-
     var isAvailable: Bool {
         motionManager.isDeviceMotionAvailable
     }
@@ -49,13 +41,11 @@ nonisolated final class MotionInputService {
 
     init(
         settings: MotionInputSettings = MotionInputSettings(),
-        calibration: MotionCalibration = MotionCalibration(),
         updateInterval: TimeInterval = 1.0 / 60.0,
         motionManager: CMMotionManager = CMMotionManager()
     ) {
         self.motionManager = motionManager
         self.storedSettings = settings
-        self.storedCalibration = calibration
         self.updateQueue = OperationQueue()
 
         self.motionManager.deviceMotionUpdateInterval = updateInterval
@@ -69,7 +59,10 @@ nonisolated final class MotionInputService {
             return false
         }
 
-        motionManager.startDeviceMotionUpdates(to: updateQueue) { [weak self] deviceMotion, _ in
+        motionManager.startDeviceMotionUpdates(
+            using: .xArbitraryZVertical,
+            to: updateQueue
+        ) { [weak self] deviceMotion, _ in
             guard let self, let deviceMotion else {
                 return
             }
@@ -84,43 +77,16 @@ nonisolated final class MotionInputService {
         motionManager.stopDeviceMotionUpdates()
     }
 
-    @discardableResult
-    func recenter() -> Bool {
-        guard let deviceMotion = motionManager.deviceMotion else {
-            return false
-        }
-
-        setCalibration(
-            MotionCalibration(
-                neutralRoll: deviceMotion.attitude.roll,
-                neutralPitch: deviceMotion.attitude.pitch
-            )
-        )
-
-        return true
-    }
-
-    func resetCalibration() {
-        setCalibration(MotionCalibration())
-    }
-
     private func sample(from deviceMotion: CMDeviceMotion) -> MotionSample {
         lock.lock()
-        let calibration = storedCalibration
         let settings = storedSettings
         lock.unlock()
 
-        return calibration.sample(
-            roll: deviceMotion.attitude.roll,
-            pitch: deviceMotion.attitude.pitch,
+        return MotionSample.fromGravity(
+            x: deviceMotion.gravity.x,
+            y: -deviceMotion.gravity.y,
             timestamp: deviceMotion.timestamp,
             settings: settings
         )
-    }
-
-    private func setCalibration(_ calibration: MotionCalibration) {
-        lock.lock()
-        storedCalibration = calibration
-        lock.unlock()
     }
 }

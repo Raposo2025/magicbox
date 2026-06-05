@@ -5,45 +5,74 @@
 //  Created by Mario Raposo on 6/2/26.
 //
 
+import Combine
 import SwiftUI
+
+@MainActor
+final class MotionInputViewModel: ObservableObject {
+    @Published private(set) var tiltSample = MotionSample.zero
+
+    private let motionInputService = MotionInputService()
+
+    func start() {
+        motionInputService.start { [weak self] sample in
+            Task { @MainActor in
+                self?.tiltSample = sample
+            }
+        }
+    }
+
+    func stop() {
+        motionInputService.stop()
+        tiltSample = .zero
+    }
+}
 
 struct ContentView: View {
     @StateObject private var sceneController = PuzzleSceneController()
+    @StateObject private var motionInput = MotionInputViewModel()
     @State private var hasCompletedCameraOnboarding = false
 
     private let level = PuzzleLevel.sampleMaze
     private let viewerOffset = ViewerOffset.zero
-    // Placeholder tilt until MotionInputService is wired into the scene.
-    private let tiltSample = MotionSample.placeholderTilt
 
     var body: some View {
         if hasCompletedCameraOnboarding {
-            ZStack(alignment: .top) {
-                GameSceneView(
-                    level: level,
-                    viewerOffset: viewerOffset,
-                    puzzleState: PuzzleState(level: level),
-                    tiltSample: tiltSample,
-                    sceneController: sceneController
-                )
-                .ignoresSafeArea()
+            GeometryReader { proxy in
+                ZStack(alignment: .top) {
+                    GameSceneView(
+                        level: level,
+                        viewerOffset: viewerOffset,
+                        puzzleState: PuzzleState(level: level),
+                        tiltSample: motionInput.tiltSample,
+                        viewSize: proxy.size,
+                        sceneController: sceneController
+                    )
+                    .ignoresSafeArea()
 
-                HStack {
-                    Text(statusText)
-                        .font(.headline)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 8)
-                        .background(.regularMaterial)
-                        .clipShape(RoundedRectangle(cornerRadius: 8))
+                    HStack {
+                        Text(statusText)
+                            .font(.headline)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 8)
+                            .background(.regularMaterial)
+                            .clipShape(RoundedRectangle(cornerRadius: 8))
 
-                    Spacer()
+                        Spacer()
 
-                    Button("Restart") {
-                        sceneController.restart()
+                        Button("Restart") {
+                            sceneController.restart()
+                        }
+                        .buttonStyle(.borderedProminent)
                     }
-                    .buttonStyle(.borderedProminent)
+                    .padding()
                 }
-                .padding()
+            }
+            .onAppear {
+                motionInput.start()
+            }
+            .onDisappear {
+                motionInput.stop()
             }
         } else {
             OnboardingView {

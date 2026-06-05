@@ -33,6 +33,7 @@ struct GameSceneView: UIViewRepresentable {
     let viewerOffset: ViewerOffset
     let puzzleState: PuzzleState
     let tiltSample: MotionSample
+    let viewSize: CGSize
 
     @ObservedObject var sceneController: PuzzleSceneController
 
@@ -41,12 +42,14 @@ struct GameSceneView: UIViewRepresentable {
         viewerOffset: ViewerOffset = .zero,
         puzzleState: PuzzleState = .preview,
         tiltSample: MotionSample = .placeholderTilt,
+        viewSize: CGSize = .zero,
         sceneController: PuzzleSceneController
     ) {
         self.level = level
         self.viewerOffset = viewerOffset
         self.puzzleState = puzzleState
         self.tiltSample = tiltSample
+        self.viewSize = viewSize
         self.sceneController = sceneController
     }
 
@@ -73,7 +76,8 @@ struct GameSceneView: UIViewRepresentable {
         context.coordinator.configureSceneRoot(
             sceneRoot,
             level: level,
-            puzzleState: puzzleState
+            puzzleState: puzzleState,
+            viewSize: viewSize
         )
         context.coordinator.startPhysicsUpdates(
             in: view,
@@ -103,12 +107,13 @@ struct GameSceneView: UIViewRepresentable {
 
 extension GameSceneView {
     final class Coordinator {
-        private let sceneWidth: Float = 1.2
-        private let sceneDepth: Float = 1.8
+        private var sceneMetrics = PuzzleSceneMetrics(screenSize: CGSize(width: 1, height: 1))
         private let floorHeight: Float = 0.04
         private let wallHeight: Float = 0.12
         private let ballRadius: Float = 0.055
-        private let tiltForceScale: Float = 0.35
+        private let tiltAccelerationScale: Float = 18.0
+        private let tiltVelocityLimit: Float = 2.2
+        private let tiltVelocityDamping: Float = 0.985
 
         private var sceneRoot: Entity?
         private var updateSubscription: (any Cancellable)?
@@ -118,18 +123,33 @@ extension GameSceneView {
         private var currentLevel = PuzzleLevel.sampleMaze
         private var currentTilt = MotionSample.placeholderTilt
         private var lastRestartCount = 0
+        private var isBallDropping = false
+        private var activeHoleCenter: SIMD3<Float>?
+
+        private var sceneWidth: Float {
+            sceneMetrics.sceneWidth
+        }
+
+        private var sceneDepth: Float {
+            sceneMetrics.sceneDepth
+        }
 
         func configureSceneRoot(
             _ sceneRoot: Entity,
             level: PuzzleLevel,
-            puzzleState: PuzzleState
+            puzzleState: PuzzleState,
+            viewSize: CGSize
         ) {
             self.sceneRoot = sceneRoot
             self.currentLevel = level
+            self.sceneMetrics = PuzzleSceneMetrics(screenSize: viewSize)
 
             let floor = makeFloor()
             let walls = level.walls.map { wall in
                 makeWall(wall, boardSize: level.boardSize)
+            }
+            let holes = level.holes.map { hole in
+                makeHole(hole, boardSize: level.boardSize)
             }
             let target = makeTarget()
             let ball = makeBall()
@@ -139,6 +159,9 @@ extension GameSceneView {
             sceneRoot.addChild(floor)
             walls.forEach { wall in
                 sceneRoot.addChild(wall)
+            }
+            holes.forEach { hole in
+                sceneRoot.addChild(hole)
             }
             sceneRoot.addChild(target)
             sceneRoot.addChild(ball)
@@ -156,8 +179,11 @@ extension GameSceneView {
             in view: ARView,
             sceneController: PuzzleSceneController
         ) {
-            updateSubscription = view.scene.subscribe(to: SceneEvents.Update.self) { [weak self] _ in
-                self?.updateBall(sceneController: sceneController)
+            updateSubscription = view.scene.subscribe(to: SceneEvents.Update.self) { [weak self] event in
+                self?.updateBall(
+                    sceneController: sceneController,
+                    deltaTime: Float(event.deltaTime)
+                )
             }
         }
 
@@ -199,7 +225,11 @@ extension GameSceneView {
             entity.collision = CollisionComponent(shapes: [.generateBox(size: size)])
             entity.physicsBody = PhysicsBodyComponent(
                 massProperties: .default,
-                material: .default,
+                material: PhysicsMaterialResource.generate(
+                    staticFriction: 0,
+                    dynamicFriction: 0,
+                    restitution: 0
+                ),
                 mode: .static
             )
 
@@ -224,7 +254,11 @@ extension GameSceneView {
             entity.collision = CollisionComponent(shapes: [.generateBox(size: size)])
             entity.physicsBody = PhysicsBodyComponent(
                 massProperties: .default,
-                material: .default,
+                material: PhysicsMaterialResource.generate(
+                    staticFriction: 0,
+                    dynamicFriction: 0,
+                    restitution: 0.15
+                ),
                 mode: .static
             )
 
@@ -244,8 +278,8 @@ extension GameSceneView {
             entity.physicsBody = PhysicsBodyComponent(
                 massProperties: .default,
                 material: PhysicsMaterialResource.generate(
-                    staticFriction: 0.4,
-                    dynamicFriction: 0.25,
+                    staticFriction: 0,
+                    dynamicFriction: 0,
                     restitution: 0.05
                 ),
                 mode: .dynamic
@@ -253,6 +287,51 @@ extension GameSceneView {
             entity.physicsMotion = PhysicsMotionComponent()
 
             return entity
+        }
+
+        private func makeHole(_ hole: PuzzleHole, boardSize: PuzzleSize) -> Entity {
+            let holeRoot = Entity()
+            holeRoot.name = EntityName.hole
+            holeRoot.position = scenePosition(
+                for: hole.center,
+                boardSize: boardSize,
+                height: floorHeight / 2
+            )
+
+            let visualRadius = sceneHoleRadius(for: hole, boardSize: boardSize)
+            let rimHeight: Float = floorHeight * 0.14
+            let shaftDepth: Float = floorHeight * 1.8 + ballRadius * 2.1
+            let rimRadius = visualRadius * 1.08
+            let shaftRadius = max(visualRadius * 0.86, ballRadius * 1.08)
+
+            let rim = ModelEntity(
+                mesh: MeshResource.generateCylinder(height: rimHeight, radius: rimRadius),
+                materials: [
+                    SimpleMaterial(
+                        color: .systemGray5,
+                        roughness: 0.9,
+                        isMetallic: false
+                    )
+                ]
+            )
+            rim.position = SIMD3<Float>(0, rimHeight / 2, 0)
+
+            let shaft = ModelEntity(
+                mesh: MeshResource.generateCylinder(height: shaftDepth, radius: shaftRadius),
+                materials: [
+                    SimpleMaterial(
+                        color: .black,
+                        roughness: 1,
+                        isMetallic: false
+                    )
+                ]
+            )
+            shaft.position = SIMD3<Float>(0, -shaftDepth / 2, 0)
+
+            holeRoot.addChild(rim)
+            holeRoot.addChild(shaft)
+
+            return holeRoot
         }
 
         private func makeTarget() -> ModelEntity {
@@ -279,7 +358,7 @@ extension GameSceneView {
             let light = DirectionalLight()
             light.name = EntityName.light
             light.light.intensity = 2_000
-            light.position = SIMD3<Float>(0.4, 1.2, 0.8)
+            light.position = SIMD3<Float>(0.0, 1.6, 0.0)
             light.look(
                 at: SIMD3<Float>(0, 0, 0),
                 from: light.position,
@@ -294,11 +373,8 @@ extension GameSceneView {
                 return
             }
 
-            let cameraPosition = SIMD3<Float>(
-                Float(viewerOffset.x) * 0.25,
-                1.25 + Float(viewerOffset.y) * 0.2,
-                1.55 + Float(viewerOffset.z) * 0.2
-            )
+            // Keep the tray aligned to the screen like the phone itself.
+            let cameraPosition = SIMD3<Float>(0, 1.9, 0)
 
             camera.look(
                 at: SIMD3<Float>(0, 0, 0),
@@ -307,28 +383,46 @@ extension GameSceneView {
             )
         }
 
-        private func updateBall(sceneController: PuzzleSceneController) {
+        private func updateBall(
+            sceneController: PuzzleSceneController,
+            deltaTime: Float
+        ) {
             evaluateStatus(sceneController: sceneController)
 
             guard sceneController.status == .playing else {
+                if sceneController.status == .failed {
+                    animateBallDrop(deltaTime: deltaTime)
+                }
+
                 return
             }
 
-            applyTiltForce()
+            applyTiltAcceleration(deltaTime: deltaTime)
         }
 
-        private func applyTiltForce() {
+        private func applyTiltAcceleration(deltaTime: Float) {
             guard let ball else {
                 return
             }
 
-            let force = SIMD3<Float>(
-                Float(currentTilt.tiltX) * tiltForceScale,
+            let acceleration = SIMD3<Float>(
+                Float(currentTilt.tiltX) * tiltAccelerationScale,
                 0,
-                Float(currentTilt.tiltY) * tiltForceScale
+                Float(currentTilt.tiltY) * tiltAccelerationScale
             )
 
-            ball.addForce(force, relativeTo: sceneRoot)
+            var motion = ball.physicsMotion ?? PhysicsMotionComponent()
+            motion.linearVelocity.x = limited(
+                motion.linearVelocity.x + acceleration.x * deltaTime,
+                range: tiltVelocityLimit
+            )
+            motion.linearVelocity.z = limited(
+                motion.linearVelocity.z + acceleration.z * deltaTime,
+                range: tiltVelocityLimit
+            )
+            motion.linearVelocity.x *= tiltVelocityDamping
+            motion.linearVelocity.z *= tiltVelocityDamping
+            ball.physicsMotion = motion
         }
 
         private func evaluateStatus(sceneController: PuzzleSceneController) {
@@ -351,7 +445,22 @@ extension GameSceneView {
             }
 
             sceneController.updateStatus(status)
-            stopBallMotion()
+
+            if status == .failed {
+                startBallDrop(through: currentHole(for: ballPosition))
+            } else {
+                stopBallMotion()
+            }
+        }
+
+        private func currentHole(for ballPosition: PuzzlePoint) -> PuzzleHole? {
+            currentLevel.holes.first { hole in
+                let xDistance = ballPosition.x - hole.center.x
+                let yDistance = ballPosition.y - hole.center.y
+                let overlapDistance = hole.radius + boardBallRadius(for: currentLevel.boardSize)
+
+                return (xDistance * xDistance + yDistance * yDistance) <= overlapDistance * overlapDistance
+            }
         }
 
         private func resetBall(to puzzleState: PuzzleState, in level: PuzzleLevel) {
@@ -366,10 +475,52 @@ extension GameSceneView {
             )
             ball.position = ballStart
             ball.orientation = simd_quatf(angle: 0, axis: SIMD3<Float>(0, 1, 0))
+            ball.physicsBody?.mode = .dynamic
             ball.physicsMotion = PhysicsMotionComponent(
                 linearVelocity: .zero,
                 angularVelocity: .zero
             )
+            isBallDropping = false
+            activeHoleCenter = nil
+        }
+
+        private func startBallDrop(through hole: PuzzleHole?) {
+            guard let ball else {
+                return
+            }
+
+            isBallDropping = true
+            ball.physicsBody?.mode = .kinematic
+            ball.physicsMotion = PhysicsMotionComponent(
+                linearVelocity: .zero,
+                angularVelocity: .zero
+            )
+            activeHoleCenter = hole.map { hole in
+                scenePosition(
+                    for: hole.center,
+                    boardSize: currentLevel.boardSize,
+                    height: floorHeight / 2
+                )
+            }
+        }
+
+        private func animateBallDrop(deltaTime: Float) {
+            guard isBallDropping, let ball else {
+                return
+            }
+
+            if let activeHoleCenter {
+                let approachRate: Float = 10
+                let interpolation = min(deltaTime * approachRate, 1)
+                ball.position.x += (activeHoleCenter.x - ball.position.x) * interpolation
+                ball.position.z += (activeHoleCenter.z - ball.position.z) * interpolation
+            }
+
+            let dropSpeed: Float = 1.0
+            let minimumHeight: Float = floorHeight / 2 - ballRadius * 2.1
+            let nextHeight = max(ball.position.y - dropSpeed * deltaTime, minimumHeight)
+
+            ball.position.y = nextHeight
         }
 
         private func stopBallMotion() {
@@ -384,8 +535,8 @@ extension GameSceneView {
             boardSize: PuzzleSize,
             height: Float
         ) -> SIMD3<Float> {
-            let x = Float((puzzlePoint.x / boardSize.width) - 0.5) * 1.2
-            let z = Float((puzzlePoint.y / boardSize.height) - 0.5) * 1.8
+            let x = Float((puzzlePoint.x / boardSize.width) - 0.5) * sceneWidth
+            let z = Float((puzzlePoint.y / boardSize.height) - 0.5) * sceneDepth
 
             return SIMD3<Float>(x, height, z)
         }
@@ -406,6 +557,10 @@ extension GameSceneView {
             let yRadius = Double(ballRadius / sceneDepth) * boardSize.height
 
             return max(xRadius, yRadius)
+        }
+
+        private func limited(_ value: Float, range: Float) -> Float {
+            min(max(value, -range), range)
         }
 
         private func sceneCenter(
@@ -434,6 +589,29 @@ extension GameSceneView {
                 Float(rect.size.height / boardSize.height) * sceneDepth
             )
         }
+
+        private func sceneHoleRadius(for hole: PuzzleHole, boardSize: PuzzleSize) -> Float {
+            max(
+                Float(hole.radius / boardSize.width) * sceneWidth,
+                Float(hole.radius / boardSize.height) * sceneDepth
+            )
+        }
+    }
+}
+
+struct PuzzleSceneMetrics: Equatable, Sendable {
+    let sceneWidth: Float
+    let sceneDepth: Float
+
+    init(screenSize: CGSize, sceneDepth: Float = 1.8) {
+        self.sceneDepth = sceneDepth
+
+        guard screenSize.width > 0, screenSize.height > 0 else {
+            sceneWidth = sceneDepth
+            return
+        }
+
+        sceneWidth = sceneDepth * Float(screenSize.width / screenSize.height)
     }
 }
 
@@ -442,6 +620,7 @@ private enum EntityName {
     static let floor = "PuzzleFloor"
     static let wall = "PuzzleWall"
     static let ball = "PuzzleBall"
+    static let hole = "PuzzleHole"
     static let target = "PuzzleTarget"
     static let camera = "PuzzleCamera"
     static let light = "PuzzleLight"

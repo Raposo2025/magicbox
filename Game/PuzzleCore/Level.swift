@@ -65,9 +65,9 @@ nonisolated extension PuzzleLevel {
             PuzzleWall(frame: PuzzleRect(x: 3.8, y: 5.6, width: 4.8, height: 0.4))
         ],
         holes: [
-            PuzzleHole(center: PuzzlePoint(x: 4.4, y: 4.2), radius: 0.45),
-            PuzzleHole(center: PuzzlePoint(x: 6.1, y: 9.5), radius: 0.45),
-            PuzzleHole(center: PuzzlePoint(x: 9.2, y: 13.1), radius: 0.5)
+            PuzzleHole(center: PuzzlePoint(x: 4.4, y: 4.2), radius: 0.7),
+            PuzzleHole(center: PuzzlePoint(x: 6.1, y: 9.5), radius: 0.7),
+            PuzzleHole(center: PuzzlePoint(x: 9.2, y: 13.1), radius: 0.75)
         ],
         ballStartPosition: PuzzlePoint(x: 1.2, y: 1.2),
         finishZone: PuzzleRect(x: 9.7, y: 15.7, width: 1.5, height: 1.5)
