@@ -8,14 +8,52 @@
 import SwiftUI
 
 struct ContentView: View {
+    @StateObject private var sceneController = PuzzleSceneController()
+
+    private let level = PuzzleLevel.sampleMaze
+    private let viewerOffset = ViewerOffset.zero
+    // Placeholder tilt until MotionInputService is wired into the scene.
+    private let tiltSample = MotionSample.placeholderTilt
+
     var body: some View {
-        VStack {
-            Image(systemName: "globe")
-                .imageScale(.large)
-                .foregroundStyle(.tint)
-            Text("Hello, world!")
+        ZStack(alignment: .top) {
+            GameSceneView(
+                level: level,
+                viewerOffset: viewerOffset,
+                puzzleState: PuzzleState(level: level),
+                tiltSample: tiltSample,
+                sceneController: sceneController
+            )
+            .ignoresSafeArea()
+
+            HStack {
+                Text(statusText)
+                    .font(.headline)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 8)
+                    .background(.regularMaterial)
+                    .clipShape(RoundedRectangle(cornerRadius: 8))
+
+                Spacer()
+
+                Button("Restart") {
+                    sceneController.restart()
+                }
+                .buttonStyle(.borderedProminent)
+            }
+            .padding()
         }
-        .padding()
+    }
+
+    private var statusText: String {
+        switch sceneController.status {
+        case .playing:
+            "Playing"
+        case .failed:
+            "Failed"
+        case .completed:
+            "Completed"
+        }
     }
 }
 
