@@ -20,3 +20,23 @@ nonisolated struct ViewerOffset: Equatable, Sendable {
 nonisolated extension ViewerOffset {
     static let zero = ViewerOffset()
 }
+
+nonisolated struct ViewerOffsetSmoother: Equatable, Sendable {
+    let smoothingFactor: Double
+
+    init(smoothingFactor: Double = 0.2) {
+        self.smoothingFactor = min(max(smoothingFactor, 0), 1)
+    }
+
+    func smoothed(previous: ViewerOffset, next: ViewerOffset) -> ViewerOffset {
+        ViewerOffset(
+            x: smoothedValue(previous: previous.x, next: next.x),
+            y: smoothedValue(previous: previous.y, next: next.y),
+            z: smoothedValue(previous: previous.z, next: next.z)
+        )
+    }
+
+    private func smoothedValue(previous: Double, next: Double) -> Double {
+        previous + (next - previous) * smoothingFactor
+    }
+}

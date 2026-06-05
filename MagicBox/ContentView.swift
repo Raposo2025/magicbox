@@ -9,6 +9,7 @@ import SwiftUI
 
 struct ContentView: View {
     @StateObject private var sceneController = PuzzleSceneController()
+    @State private var hasCompletedCameraOnboarding = false
 
     private let level = PuzzleLevel.sampleMaze
     private let viewerOffset = ViewerOffset.zero
@@ -16,32 +17,38 @@ struct ContentView: View {
     private let tiltSample = MotionSample.placeholderTilt
 
     var body: some View {
-        ZStack(alignment: .top) {
-            GameSceneView(
-                level: level,
-                viewerOffset: viewerOffset,
-                puzzleState: PuzzleState(level: level),
-                tiltSample: tiltSample,
-                sceneController: sceneController
-            )
-            .ignoresSafeArea()
+        if hasCompletedCameraOnboarding {
+            ZStack(alignment: .top) {
+                GameSceneView(
+                    level: level,
+                    viewerOffset: viewerOffset,
+                    puzzleState: PuzzleState(level: level),
+                    tiltSample: tiltSample,
+                    sceneController: sceneController
+                )
+                .ignoresSafeArea()
 
-            HStack {
-                Text(statusText)
-                    .font(.headline)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 8)
-                    .background(.regularMaterial)
-                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                HStack {
+                    Text(statusText)
+                        .font(.headline)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 8)
+                        .background(.regularMaterial)
+                        .clipShape(RoundedRectangle(cornerRadius: 8))
 
-                Spacer()
+                    Spacer()
 
-                Button("Restart") {
-                    sceneController.restart()
+                    Button("Restart") {
+                        sceneController.restart()
+                    }
+                    .buttonStyle(.borderedProminent)
                 }
-                .buttonStyle(.borderedProminent)
+                .padding()
             }
-            .padding()
+        } else {
+            OnboardingView {
+                hasCompletedCameraOnboarding = true
+            }
         }
     }
 
