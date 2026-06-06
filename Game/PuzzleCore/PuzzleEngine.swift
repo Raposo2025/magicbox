@@ -43,10 +43,12 @@ nonisolated enum PuzzleGameStatus: Equatable, Sendable {
 nonisolated struct PuzzleStatusRules: Equatable, Sendable {
     let level: PuzzleLevel
     let ballRadius: Double
+    let holeRadiusScale: Double
 
-    init(level: PuzzleLevel, ballRadius: Double) {
+    init(level: PuzzleLevel, ballRadius: Double, holeRadiusScale: Double = 1) {
         self.level = level
         self.ballRadius = ballRadius
+        self.holeRadiusScale = holeRadiusScale
     }
 
     func status(for ballPosition: PuzzlePoint) -> PuzzleGameStatus {
@@ -65,7 +67,7 @@ nonisolated struct PuzzleStatusRules: Equatable, Sendable {
         level.holes.contains { hole in
             let xDistance = ballPosition.x - hole.center.x
             let yDistance = ballPosition.y - hole.center.y
-            let overlapDistance = hole.radius + ballRadius
+            let overlapDistance = (hole.radius * holeRadiusScale) + ballRadius
 
             return (xDistance * xDistance + yDistance * yDistance) <= overlapDistance * overlapDistance
         }

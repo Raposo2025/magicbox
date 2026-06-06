@@ -53,4 +53,14 @@ struct PuzzleStatusRulesTests {
         #expect(status == .failed)
     }
 
+    @Test func reducedHoleScaleRequiresCloserOverlapToFail() {
+        let rules = PuzzleStatusRules(level: .sampleMaze, ballRadius: 0.2, holeRadiusScale: 0.4)
+
+        let safeStatus = rules.status(for: PuzzlePoint(x: 5.0, y: 4.2))
+        let failStatus = rules.status(for: PuzzlePoint(x: 4.55, y: 4.2))
+
+        #expect(safeStatus == .playing)
+        #expect(failStatus == .failed)
+    }
+
 }

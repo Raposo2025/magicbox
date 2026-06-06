@@ -24,6 +24,7 @@ final class FaceTrackingService: NSObject {
     private let normalizationDistance: Double
     private var offsetHandler: OffsetHandler?
     private var currentOffset = ViewerOffset.zero
+    private var neutralHeadPosition: SIMD3<Double>?
     private var isSessionRunning = false
 
     var isSupported: Bool {
@@ -33,7 +34,7 @@ final class FaceTrackingService: NSObject {
     init(
         session: ARSession = ARSession(),
         smoother: ViewerOffsetSmoother = ViewerOffsetSmoother(),
-        normalizationDistance: Double = 0.18
+        normalizationDistance: Double = 0.12
     ) {
         self.session = session
         self.smoother = smoother
@@ -77,6 +78,7 @@ final class FaceTrackingService: NSObject {
         isSessionRunning = false
         offsetHandler = nil
         currentOffset = .zero
+        neutralHeadPosition = nil
     }
 
     private func requestCameraPermission(completion: @escaping @Sendable (Bool) -> Void) {
@@ -116,9 +118,26 @@ final class FaceTrackingService: NSObject {
 
     private func normalizedOffset(from faceAnchor: ARFaceAnchor) -> ViewerOffset {
         let transform = faceAnchor.transform
-        let x = Double(transform.columns.3.x) / normalizationDistance
-        let y = Double(transform.columns.3.y) / normalizationDistance
-        let z = (Double(transform.columns.3.z) + 0.6) / normalizationDistance
+        let headPosition = SIMD3<Double>(
+            Double(transform.columns.3.x),
+            Double(transform.columns.3.y),
+            Double(transform.columns.3.z)
+        )
+
+        if self.neutralHeadPosition == nil {
+            self.neutralHeadPosition = headPosition
+        }
+
+        guard let neutralHeadPosition = self.neutralHeadPosition else {
+            return .zero
+        }
+
+        // Only translation becomes ViewerOffset. Face rotation/gaze is ignored
+        // so the render camera never inherits roll or twist from tracking.
+        let relativePosition = headPosition - neutralHeadPosition
+        let x = relativePosition.x / normalizationDistance
+        let y = relativePosition.y / normalizationDistance
+        let z = relativePosition.z / normalizationDistance
 
         return ViewerOffset(
             x: clampedNormalized(x),
